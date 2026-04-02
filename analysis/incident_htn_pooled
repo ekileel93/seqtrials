@@ -1,0 +1,447 @@
+/********************************************************************************************************************************/
+/* PURPOSE:         Estimate the risk of incident hypertension among participants who switch to an INSTI-based regimen versus
+/*                  participants who remain on a non-INSTI based regimen over 5-years of follow-up. Program uses pooled
+/*                  sequential trial emulation datasets with a 60-day baseline period and Cox proportional hazard regression.     
+/* 
+/* SOURCE PRGM:     none
+/* INPUT:           derived.seqtrialdat_htn_60_v2
+/* OUTPUT:          results.htn_overall_60
+/* MACROS USED:     none
+/* EXEMPTIONS:      none
+/* 
+/* 
+/* NOTES:           This program incorporates parallel processing to improve runtime 
+/* MODIFICATIONS:   none
+/********************************************************************************************************************************/
+%let progname=%get_prog_name();
+
+/* STUFF FOR PARALLEL PROCESSING */
+%let rc= %sysfunc(grdsvc_enable(_all_, resource=SASAPP)) ;
+options autosignon ;
+%let SHAREPATH = %sysfunc(pathname(work));
+
+** OUTPUT FILES ;
+ods listing gpath="&OUTFIG./&progname" style=styles.arial8;
+filename rtf1 "&OUTTAB./mean_iptw_ob.rtf";
+filename rtf2 "&OUTTAB./num_switchers_ob.rtf";
+
+%winpath(unixpath=&OUTFIG./&progname, drive=R, mapping=/home/reprieve/POOLED/);
+
+filename rtf1 "&OUTTAB./&PROGNAME..rtf";
+
+
+
+%macro seqboot (INDAT=, OUTDAT=, WEIGHTVARS=, OUTCOME=, FUPTIME=, WHEREVAR=, WHEREVAL=, CNTRLFOR=, CNTRLREF=, PHIMG=, NBOOT=, TITLE=);
+    
+    /**********************************************************************************************************************/
+    /**********************************************************************************************************************/
+    data sqtrdat0; 
+        set &INDAT;
+    run;
+
+    data sqtrdat;
+        set sqtrdat0;
+
+        where sqvisit=0; /* need two seperate data steps to allow this where statement bc there is a where statement in the last macro call */
+        
+    run; 
+    
+
+    /*****************************************************************/
+    /* ESTIMATE INVERSE PROBABILITY OF TREATMENT WEIGHTS */ 
+    /*****************************************************************/
+
+    ODS LISTING EXCLUDE ALL; 
+
+
+    /* conditional probability of insti switch */ 
+    proc genmod data=sqtrdat desc; 
+        class iiswn sqtr_n / param=ref; /* TREAT SEQUENTIAL TRIAL NUMBER AS A CLASS VARIABLE */ 
+        model iiswn(event='1') = &WEIGHTVARS / dist=bin link=logit; 
+        output out=proba predicted=ps1; 
+    run; 
+
+    /* unconditional probability of insti switch */ 
+    proc genmod data=sqtrdat desc; 
+        class iiswn sqtr_n / param=ref; 
+        model iiswn(event='1') = sqtr_n / dist=bin link=logit; 
+        output out=probu (keep=patid sqtr_n ps0) predicted=ps0; 
+    run; 
+
+    /* merge prediction estimates */ 
+    proc sql; 
+        create table iptwA (drop=PATID1 sqtr_n1) as 
+        select proba.*, probu.* 
+        from proba (rename=(PATID=PATID1 sqtr_n=sqtr_n1)) left join probu
+        on proba.PATID1 eq probu.PATID and proba.sqtr_n1 eq probu.sqtr_n
+        order by PATID, sqtr_n; 
+    quit; 
+
+    data iptw (keep=PATID sqtr_n s_iptw iiswn);
+        set iptwA; 
+        
+        /* CALCULATE STABILIZED INVERSE PROBABILITY OF TREATMENT WEIGHTS */
+        s_iptw = ((iiswn*ps0) + ((1-iiswn)*(1-ps0))) / ((iiswn*ps1) + (1-iiswn)*(1-ps1));
+
+    run; 
+    
+
+    ODS LISTING SELECT ALL; 
+
+    title "ASSESSING DISTRIBUTION OF WEIGHTS";
+    proc sort data=iptw; by sqtr_n; run; 
+    proc freq data=iptw;
+        by sqtr_n; 
+        tables iiswn / list missing; 
+    run; 
+
+    proc means data=iptw mean std nmiss min max p95 p99; 
+        var s_iptw; 
+        class sqtr_n; 
+    run; 
+    title;
+
+
+
+    /* merge weight data with full data */ 
+    proc sql;
+        create table macrodat0 (drop=PATID1 sqtr_n1 iiswn1) as 
+        select sqtrdat.*, iptw.*
+        from sqtrdat 
+        left join iptw (rename=(PATID=PATID1 sqtr_n=sqtr_n1 iiswn=iiswn1))
+        on sqtrdat.PATID = iptw.PATID1 and sqtrdat.sqtr_n = iptw.sqtr_n1
+        order by PATID, sqtr_n; 
+    quit; 
+
+
+    /**********************************************************************************************************************/
+    /**********************************************************************************************************************/
+
+    ODS LISTING EXCLUDE ALL; 
+
+    /*****************************************************************/
+    /* NOW ESTIMATE MAIN MODEL */ 
+    /*****************************************************************/
+
+    data macrodat (keep=PATID CNSR &OUTCOME &WEIGHTVARS &FUPTIME &WHEREVAR &CNTRLFOR sqtr_n iiswn s_iptw); /* subsetting dataset down for efficiency */ 
+        set macrodat0;
+    run; 
+
+    title "First 50 obs in macrodat";
+    proc print data=macrodat (obs=50) heading=horizontal noobs label;
+    run cancel;
+    title; 
+
+    ODS LISTING SELECT ALL; 
+
+    /* assess proportional hazards */
+    title "ASSESSING PROPORTIONAL HAZARDS";
+    ods graphics on / imagename="&PHIMG"; 
+    proc phreg data=macrodat; 
+        class iiswn (ref='0') / param=ref; 
+        model &FUPTIME*&OUTCOME(0) = iiswn ; 
+        assess PH; 
+    run; 
+    title;
+
+    ODS LISTING EXCLUDE ALL; 
+
+    /* MAIN EFFECTS MODEL */ 
+    proc phreg data=macrodat; 
+        ods output ParameterEstimates=p_ests_main; 
+        class iiswn (ref='0') / param=ref; 
+        model &FUPTIME*CNSR(1 2) = iiswn / ties=efron; /* code 0 is event, 1 administrative censoring, and 2 competing risk (death) */
+        strata sqtr_n; /* ALLOW DIFFERENT BASELINE HAZARD FOR EACH SEQUENTIAL TRIAL */ 
+        weight s_iptw; /* MODEL WEIGHTED BY INVERSE PROBABILITY OF TREATMENT WEIGHTS */ 
+        id PATID; 
+    run; 
+
+
+    /**********************************************************************************************************************/
+    /**********************************************************************************************************************/
+    /* BOOTSTRAP CODE TO GET AN OVERALL ESTIMATE POOLED ACROSS ALL SEQUENTIAL TRIALS */ 
+
+    /* the macro seqboot creates empirical bootstraps for sequential emulated target trials
+    given a specified input dataset (idsn) and a specified number of bootstrap samples (nboot) */ 
+
+    /* the bootstraps randomly select with replacement N individuals from the original study sample */ 
+    /* the analysis is then re-run using every eligible target trial for each of the selected individuals */ 
+
+
+    /* create dataset for macro */ 
+    proc sort data=macrodat out=bootset; 
+    by patid sqtr_n; 
+    run; 
+
+    /* count number of unique emulated trial participants */ 
+    data bootset; 
+        set bootset end = _end_; 
+        by patid; 
+
+        retain _id; 
+
+        if _n_ = 1 then _id=0; 
+        if first.patid then do; 
+            _id = _id+1; 
+        end; 
+
+        if _end_ then do; 
+            call symput("nids", trim(left(_id))); 
+        end; 
+
+    run; 
+    
+
+    /* create a list of patids to bootstrap */ 
+    data ids; 
+        do bsample = 1 to &nboot; 
+            do _id = 1 to &nids; 
+                if      bsample < 125 then runsample=1;
+                else if bsample < 250 then runsample=2;
+                else if bsample < 375 then runsample=3; 
+                else                       runsample=4;  
+                output; 
+            end; 
+        end; 
+    run; 
+
+
+    proc surveyselect data=ids 
+                      method=urs 
+                      n=&nids 
+                      seed=1234 
+                      out=_idsamples (keep=bsample _id runsample numberhits where=(numberhits>0))
+                      outall noprint; 
+                      strata bsample; 
+    run; 
+
+    title "First 10 obs in _idsamples";
+    proc print data=_idsamples (obs=10) heading=horizontal noobs label;
+        where numberhits>1; 
+    run cancel;
+    
+    
+    %do run = 1 %to 4;  
+        title "Bootstrap number &run"; 
+
+        /* pull new dataset for bootstrap sample */ 
+
+        proc sql; 
+            create table bootsample&run as 
+            select * 
+            from _idsamples (where=(runsample=&run) rename=(_id=_ida)) 
+            left join bootset 
+            on _id=_ida order by bsample, _id, sqtr_n;
+        quit; 
+
+    %end;
+
+
+        %macro runboot (rbun= );
+            %put &rbun; 
+
+            %syslput _all_ / remote=task&rbun;
+            rsubmit task&rbun wait=no inheritlib = (work=shared);
+
+            /* Add shared library to search formats created in parent code */
+            options append=(fmtsearch=(shared));
+
+    /**************************************************************************************/
+    /* ESTIMATE INVERSE PROBABILITY OF TREATMENT WEIGHTS WITHIN EACH BOOTSTRAPPED SAMPLE
+    /**************************************************************************************/
+
+    proc sort data=shared.bootsample&RBUN; by bsample; run;
+
+    /* estimate weights within bootstrapped sample */ 
+        proc genmod data=shared.bootsample&RBUN desc; 
+            by bsample; 
+            class iiswn PATID sqtr_n / param=ref; 
+            model iiswn(event='1') = &WEIGHTVARS / dist=bin link=logit; 
+            repeated subject=PATID / corr=exch; 
+            freq numberhits; 
+            output out=proba&RBUN (keep=PATID sqtr_n iiswn ps1 bsample) predicted=ps1; 
+        run; 
+
+    /* unconditional probability of insti switch */ 
+        proc genmod data=shared.bootsample&RBUN desc; 
+            by bsample; 
+            class iiswn PATID sqtr_n / param=ref; 
+            model iiswn(event='1') =  sqtr_n / dist=bin link=logit; 
+            repeated subject=PATID / corr=exch; 
+            freq numberhits; 
+            output out=probu&RBUN (keep=patid sqtr_n ps0 bsample) predicted=ps0; 
+        run; 
+
+    /* MERGE PREDICTION ESTIMATES AND CALCULATE STABILIZED IPTW */ 
+        proc sql; 
+            create table boot_iptw&RbUN (keep=PATID bsample sqtr_n boot_s_iptw) as 
+            select a.PATID, 
+                   a.bsample, 
+                   a.sqtr_n, 
+                   a.iiswn,
+                   ((a.iiswn*u.ps0) + ((1-a.iiswn)*(1-u.ps0))) / ((a.iiswn*a.ps1) + (1-a.iiswn)*(1-a.ps1)) as boot_s_iptw
+            from 
+                proba&RbUN as a 
+            left join 
+                probu&RbUN (rename=(PATID=PATIDU sqtr_n=sqtr_nU bsample=bsampleU)) as u 
+            on 
+                a.PATID   = u.PATIDU  and 
+                a.sqtr_n  = u.sqtr_nU and 
+                a.bsample = u.bsampleU;
+        quit; 
+
+        /* MERGE IPTW DATA BACK WITH FOLLOW-UP DATA */ 
+        proc sql;
+            create table bootdat&RbUN (drop=PATID1 sqtr_n1 bsample1) as 
+            select iptw.*, bootsample.*
+            from 
+                boot_iptw&RbUN (rename=(PATID=PATID1 sqtr_n=sqtr_n1 bsample=bsample1)) as iptw
+            left join 
+                shared.bootsample&RbUN as bootsample
+            on 
+                iptw.patid1   = bootsample.patid  and 
+                iptw.sqtr_n1  = bootsample.sqtr_n and 
+                iptw.bsample1 = bootsample.bsample
+            order by bsample, PATID, sqtr_n; 
+        quit;  
+
+        /************************************************************************************/
+        /* STEP THROUGH MAIN ANALYSIS WITHIN EACH BOOTSTRAPPED SAMPLE
+        /************************************************************************************/      
+
+        proc phreg data=bootdat&RbUN; 
+            by bsample; 
+            ods output ParameterEstimates=shared.p_ests_&rbun; 
+            class iiswn (ref='0') / param=ref; 
+
+            /* CONTROLLING FOR &CNTRLFOR */ 
+            %if %length (&CNTRLFOR)>0 %then %do; 
+                model &FUPTIME*CNSR(1 2) = iiswn &cntrlfor / ties=efron; 
+            %end; 
+
+            /* PRIMARY MODEL */ 
+            %else %do; 
+                model &FUPTIME*CNSR(1 2) = iiswn / ties=efron; 
+            %end;; 
+
+            strata sqtr_n; 
+            weight boot_s_iptw; 
+            freq numberhits; 
+            id PATID; 
+
+        run; 
+
+        proc sql;
+            title "Tables During RSUBMIT &RbUN";
+            select * 
+            from dictionary.tables
+            where LIBNAME = "WORK" or LIBNAME ="SHARED";
+        quit;
+
+
+        endrsubmit;
+
+
+    %mend runboot; 
+
+
+    %runboot(rbun=1);
+    %runboot(rbun=2);
+    %runboot(rbun=3);
+    %runboot(rbun=4);
+
+    waitfor _all_ task1 task2 task3 task4 ;
+    rget;
+
+    signoff _all_ ;
+
+
+    proc sql;
+        title "Tables After All RSUBMIT";
+        select * 
+        from dictionary.tables
+        where libname = "WORK";
+    quit;
+
+    ods listing select all; 
+
+    data p_ests_boot; 
+        set p_ests_1
+            p_ests_2
+            p_ests_3
+            p_ests_4;
+    run; 
+
+    title "Print of p_ests_boot";
+    proc print data=p_ests_boot heading=horizontal noobs label;
+    run cancel;
+
+
+    /* calculate 2.5th and 97.5th precentiles from bootstrap samples */ 
+    proc univariate data=p_ests_boot noprint; 
+        %if %length (&cntrlfor)>0 %then class Parameter;;
+        var Estimate; 
+        output out=boot_CIs pctlpre=logHR_ pctlpts=2.5, 97.5; 
+    run; 
+
+    %if %length (&cntrlfor)>0 %then %do; 
+        proc sort data=p_ests_main; by Parameter; run; 
+        proc sort data=boot_CIs;    by Parameter; run; 
+    %end;; 
+
+    /* [EK 01/11/2024: BOTH DATASETS ONLY HAVE 1 ROW SO MERGE WITHOUT BY STATEMENT IS NOT AN INSSUE] */ 
+    options mergenoby=nowarn; 
+    data results.&outdat (keep=HR lb_HR ub_HR); 
+        merge p_ests_main /* ESTIMATE FROM  MAIN EFFECTS MODEL */ 
+              boot_CIs; 
+
+        %if %length (&cntrlfor)>0 %then by Parameter;;
+
+        HR = exp(Estimate); 
+        lb_HR=exp(logHR_2_5); 
+        ub_HR=exp(logHR_97_5);
+
+        nboot=&nboot;
+
+        label HR    = "Hazard ratio for the effect of INSTI switch vs no switch"
+              lb_HR = "Lower bound of 95% confidence interval"
+              ub_HR = "Upper bound of 95% confidence interval"
+              ;
+
+    run; 
+    options mergenoby=warn; 
+
+    %PERMSET(INDATA = results.&outdat);
+    %PGMLABEL(results.&outdat, FILE=yes, NUMOBS=10);
+
+    ODS LISTING SELECT ALL; 
+
+    /* print final results */ 
+    proc print data=results.&outdat noobs heading=horizontal; 
+        var HR lb_HR ub_HR;
+        title1 "&title";
+        title2 "95% CONFIDENCE INTERVALS USING &NBOOT SAMPLES";
+    run; 
+
+    
+%mend; 
+
+/* set desired number of bootstrap samples to run */ 
+%let nboot=500; 
+
+/* OVERALL - PRIMARY MODEL */ 
+%seqboot (INDAT      = derived.seqtrialdat_htn_60_v2, 
+          WHEREVAR   =, 
+          WHEREVAL   =, 
+          WEIGHTVARS = sqtr_n natalsexn agegp5n racegpn gbdcatn alcogp1n cigcatn subscatn dietcatn phactcatn arvdurcatn nadircatn egfrcatn rxln ascvd rand_year sqtr_blbmi, 
+          OUTCOME    = ihypn, 
+          FUPTIME    = sqtr_fuptime_interval_60, 
+          PHIMG      = ph_htn_full, 
+          CNTRLFOR   =, 
+          CNTRLREF   =, 
+          NBOOT      = &NBOOT, 
+          OUTDAT     = htn_overall_60, 
+          TITLE      = HR FOR HYPERTENSION - OVERALL);
+
+
+
