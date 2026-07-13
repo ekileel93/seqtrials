@@ -1,0 +1,71 @@
+                                             ASSESSING PROPORTIONAL HAZARDS                                             
+
+        The PHREG Procedure        
+
+Criterion                     Value
+----------------------  -----------
+Number of Observations           16
+Number of Events                  6
+-2 LOG L                     15.618
+Convergence Status      0 Converged
+
+      Testing Global Null Hypothesis: BETA=0      
+
+Test              Chi-Square        DF  Pr > ChiSq
+----------------  ----------  --------  ----------
+Likelihood Ratio      1.4889         1      0.2224
+Wald                  1.5811         1      0.2086
+Score (Log-Rank)      1.7978         1      0.1800
+
+                     Analysis of Maximum Likelihood Estimates                      
+
+Parameter        DF  Estimate  Standard Error  Chi-Square  Pr > ChiSq  Hazard Ratio
+---------  --------  --------  --------------  ----------  ----------  ------------
+IISWN_1           1   1.26420         1.00541      1.5811      0.2086         3.540
+
+Supremum Test for Proportional Hazards Assumption
+
+Variable  Test Statistic   P-Value
+--------  --------------  --------
+IISWN_1           0.5469    1.0000
+
+        The PHREG Procedure        
+
+Criterion                     Value
+----------------------  -----------
+Number of Observations           16
+Number of Events                 10
+Number of Strata                  3
+-2 LOG L                     21.313
+Ties Handling                 efron
+Convergence Status      0 Converged
+
+   Stratum Information    
+
+Stratum Variable  Level   
+----------------  --------
+SQTR_N            0       
+SQTR_N            1       
+SQTR_N            2       
+
+      Testing Global Null Hypothesis: BETA=0      
+
+Test              Chi-Square        DF  Pr > ChiSq
+----------------  ----------  --------  ----------
+Likelihood Ratio     22.9245         1      <.0001
+Wald                  3.0784         1      0.0793
+Score (Log-Rank)      3.7764         1      0.0520
+
+                     Analysis of Maximum Likelihood Estimates                      
+
+Parameter        DF  Estimate  Standard Error  Chi-Square  Pr > ChiSq  Hazard Ratio
+---------  --------  --------  --------------  ----------  ----------  ------------
+IISWN_1           1   1.46189         0.83321      3.0784      0.0793         4.314
+
+                                             HR FOR HYPERTENSION - OVERALL                                              
+
+
+Parameter      Estimate  Hazard ratio for the effect of INSTI switch vs no switch
+---------  ------------  --------------------------------------------------------
+IISWN_1    1.4618920172                                              4.3141141898
+

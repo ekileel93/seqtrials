@@ -1,0 +1,7 @@
+{
+  "bundle": "t002_seqboot_phreg_main",
+  "source_file": "analysis/incident_htn_pooled",
+  "source_blob_sha": "ef315443962433270c4639b349a8ea376daf8f7a",
+  "source_commit": "997e51203a0b50c49ae0c114329a02b6b810b2a4",
+  "notes": "Main model of the %seqboot macro: proportional-hazards assessment plus the IPTW-weighted, sequential-trial-stratified Cox regression producing the INSTI-switch-vs-no-switch hazard ratio. Uses the author's variable names (iiswn, sqtr_n, s_iptw, CNSR, sqtr_fuptime_interval_60), CNSR(1 2) competing-risk censoring (0=event,1=admin,2=death), ties=efron, STRATA sqtr_n, WEIGHT s_iptw. Run against 16 rows of synthetic post-IPTW analysis data since the derived seq-trial datasets are external."
+}

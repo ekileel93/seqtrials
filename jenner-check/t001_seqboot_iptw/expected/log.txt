@@ -1,0 +1,85 @@
+
+NOTE: Option OBS changed to 100.
+NOTE: DATA seqtrialdat
+
+NOTE: Processing inline DATALINES (90 lines)
+
+NOTE: Read 90 rows from DATALINES.
+NOTE: Wrote seqtrialdat (90 rows, 8 columns).
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA sqtrdat0
+
+
+NOTE: Read 90 rows from seqtrialdat.
+NOTE: Wrote sqtrdat0 (90 rows, 8 columns).
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA sqtrdat
+
+
+NOTE: Read 90 rows from sqtrdat0.
+NOTE: Wrote sqtrdat (90 rows, 8 columns).
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC SORT data=sqtrdat
+
+NOTE: Read 90 rows from sqtrdat.
+NOTE: Wrote sqtrdat (90 rows, 8 columns).
+NOTE: PROC SORT statement used.
+NOTE: PROC GENMOD data=sqtrdat
+
+NOTE: PROC GENMOD using R wrapper
+NOTE: 
+NOTE: Response Variable: IISWN
+NOTE: Distribution: BINOMIAL
+NOTE: Link Function: LOGIT
+NOTE: Number of Observations: 90
+NOTE:   Model fitted successfully with 90 observations
+NOTE: ODS plot written: genmod_residuals_vs_predicted.spec.json
+NOTE: ODS plot written: genmod_residual_histogram_panel.spec.json
+NOTE: ODS plot written: genmod_residuals_vs_obs_order.spec.json
+NOTE: ODS plot written: genmod_qq_plot.spec.json
+NOTE: PROC GENMOD ODS Graphics generated.
+NOTE: OUTPUT dataset 'PROBA' created with 90 observations.
+NOTE: PROC GENMOD data=sqtrdat
+
+NOTE: PROC GENMOD using R wrapper
+NOTE: 
+NOTE: Response Variable: IISWN
+NOTE: Distribution: BINOMIAL
+NOTE: Link Function: LOGIT
+NOTE: Number of Observations: 90
+NOTE:   Model fitted successfully with 90 observations
+NOTE: ODS plot written: genmod_residuals_vs_predicted.spec.json
+NOTE: ODS plot written: genmod_residual_histogram_panel.spec.json
+NOTE: ODS plot written: genmod_residuals_vs_obs_order.spec.json
+NOTE: ODS plot written: genmod_qq_plot.spec.json
+NOTE: PROC GENMOD ODS Graphics generated.
+NOTE: OUTPUT dataset 'PROBU' created with 90 observations.
+NOTE: PROC SQL 
+
+NOTE: Table iptwA created.
+NOTE: PROC SQL statement used.
+NOTE: DATA iptw
+
+
+NOTE: Read 90 rows from iptwA.
+NOTE: Wrote iptw (90 rows, 4 columns).
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: Option TITLE changed to ASSESSING DISTRIBUTION OF WEIGHTS.
+NOTE: PROC SORT data=iptw
+
+NOTE: Read 90 rows from iptw.
+NOTE: Wrote iptw (90 rows, 4 columns).
+NOTE: PROC SORT statement used.
+NOTE: PROC FREQ
+NOTE: ODS plot written: freq_iiswn.spec.json
+NOTE: PROC FREQ statement used.
+NOTE: PROC MEANS
+NOTE: PROC MEANS statement used.

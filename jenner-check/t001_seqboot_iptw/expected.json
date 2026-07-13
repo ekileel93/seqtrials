@@ -1,0 +1,20 @@
+{
+  "_captured_at": "2026-07-13T03:55:09+00:00",
+  "_captured_run_id": "r_379a994e27d6481e96ebfe28214f58d5",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: Read 90 rows from DATALINES.",
+    "NOTE:   Model fitted successfully with 90 observations",
+    "NOTE: OUTPUT dataset 'PROBA' created with 90 observations.",
+    "NOTE: OUTPUT dataset 'PROBU' created with 90 observations."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}
