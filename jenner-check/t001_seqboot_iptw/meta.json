@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_seqboot_iptw",
+  "source_file": "analysis/incident_htn_pooled",
+  "source_blob_sha": "ef315443962433270c4639b349a8ea376daf8f7a",
+  "source_commit": "997e51203a0b50c49ae0c114329a02b6b810b2a4",
+  "notes": "IPTW weight-estimation core of the %seqboot macro (also in analysis/inc_obesity_macro_60.sas): two PROC GENMOD logistic models (conditional vs unconditional INSTI-switch probability), PROC SQL merges, the author's stabilized-weight formula s_iptw, and the 'ASSESSING DISTRIBUTION OF WEIGHTS' PROC FREQ/PROC MEANS. Data files derived./results. unavailable, so run against 90 rows of synthetic baseline (sqvisit=0) seq-trial data in the shape %seqboot expects, with imperfect predictors so weights are non-degenerate (mean ~1.0)."
+}

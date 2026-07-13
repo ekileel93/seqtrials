@@ -1,0 +1,98 @@
+      The GENMOD Procedure      
+       Model Information        
+
+Item                       Value
+----------------------  --------
+Response Variable          IISWN
+Distribution            binomial
+Link Function              logit
+Number of Observations        90
+
+   Analysis of Maximum Likelihood Parameter Estimates   
+
+Parameter    Estimate  Std Error  Chi-Square  Pr > ChiSq
+-----------  --------  ---------  ----------  ----------
+(Intercept)   -0.8826     1.7363      0.2584      0.6112
+SQTR_N0        0.5718     0.5798      0.9725      0.3241
+SQTR_N1        0.4584     0.5722      0.6417      0.4231
+AGEGP5N        0.2078     0.1536      1.8291      0.1762
+RACEGPN       -0.5460     0.2851      3.6678      0.0555
+CIGCATN       -0.1412     0.4554      0.0962      0.7565
+SQTR_BLBMI     0.0264     0.0590      0.1994      0.6552
+
+Criteria for Assessing Goodness of Fit
+
+Criterion          Value
+--------------  --------
+Deviance        115.9303
+Log Likelihood  -57.9652
+AIC             129.9303
+BIC             147.4290
+
+      The GENMOD Procedure      
+       Model Information        
+
+Item                       Value
+----------------------  --------
+Response Variable          IISWN
+Distribution            binomial
+Link Function              logit
+Number of Observations        90
+
+   Analysis of Maximum Likelihood Parameter Estimates   
+
+Parameter    Estimate  Std Error  Chi-Square  Pr > ChiSq
+-----------  --------  ---------  ----------  ----------
+(Intercept)    0.0000     0.4082      0.0000      1.0000
+SQTR_N0        0.3567     0.5367      0.4416      0.5064
+SQTR_N1        0.2513     0.5419      0.2151      0.6428
+
+Criteria for Assessing Goodness of Fit
+
+Criterion          Value
+--------------  --------
+Deviance        123.2008
+Log Likelihood  -61.6004
+AIC             129.2008
+BIC             136.7002
+                                           ASSESSING DISTRIBUTION OF WEIGHTS                                            
+
+                                                   The FREQ Procedure
+
+------------------------------------------------------- sqtr_n=0 -------------------------------------------------------
+
+                                   Cumulative    Cumulative
+iiswn    Frequency    Percent     Frequency      Percent
+--------------------------------------------------------------
+0               14     41.18           14        41.18
+1               20     58.82           34       100.00
+
+------------------------------------------------------- sqtr_n=1 -------------------------------------------------------
+
+                                   Cumulative    Cumulative
+iiswn    Frequency    Percent     Frequency      Percent
+--------------------------------------------------------------
+0               14     43.75           14        43.75
+1               18     56.25           32       100.00
+
+------------------------------------------------------- sqtr_n=2 -------------------------------------------------------
+
+                                   Cumulative    Cumulative
+iiswn    Frequency    Percent     Frequency      Percent
+--------------------------------------------------------------
+0               12     50.00           12        50.00
+1               12     50.00           24       100.00
+                                           ASSESSING DISTRIBUTION OF WEIGHTS                                            
+
+                                                  The MEANS Procedure
+
+                                              Analysis Variable : s_iptw
+
+                N
+    sqtr_n    Obs           Mean        Std Dev  N Miss        Minimum        Maximum      95th Pctl      99th Pctl
+    ---------------------------------------------------------------------------------------------------------------
+    0          34      1.0038633      0.3714168       0      0.5951512      2.2927992      1.9611786      2.2927992
+    1          32      1.0063181      0.3223583       0      0.6486772      1.9654403      1.5604590      1.9654403
+    2          24      1.0012428      0.3040347       0      0.7233011      1.9327799      1.8084161      1.9327799
+    ---------------------------------------------------------------------------------------------------------------
+
